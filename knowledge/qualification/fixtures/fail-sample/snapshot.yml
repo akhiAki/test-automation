@@ -1,0 +1,5 @@
+- heading "Your cart" [level=1]
+- list:
+  - listitem: Blue mug x2
+- button "Place order"
+- link "Continue shopping"
