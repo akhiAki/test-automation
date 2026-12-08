@@ -46,18 +46,18 @@ infrastructure update to settle.
 
 ### Phase 0 - Decisions and inventory (model-dependent: no)
 - [x] T1 Create working branch `cloud-develop` from `develop`
-- [ ] T2 Commit this roadmap
+- [x] T2 Commit this roadmap
 - [ ] Answer the open questions below
 - [ ] Agree on the model contract with the AI server owner
 
 **Done when:** open questions answered and the roadmap approved.
 
 ### Phase 1 - Foundation (model-dependent: no)
-- [ ] T3 Repository skeleton (README, .gitignore, folder layout)
-- [ ] T4 Model profile template (`config/model-profile.example.yaml`)
-- [ ] T5 Knowledge folder: E2E rules and golden example test
-- [ ] T6 `AGENTS.md` for this repository
-- [ ] T7 Model qualification suite (3 prompts + scorecard)
+- [x] T3 Repository skeleton (README, .gitignore, folder layout)
+- [x] T4 Model profile template (`config/model-profile.example.yaml`)
+- [x] T5 Knowledge folder: E2E rules and golden example test
+- [x] T6 `AGENTS.md` for this repository
+- [x] T7 Model qualification suite (3 prompts + scorecard) - files ready; first scored run belongs to Phase 5
 - [ ] T8 `qa` CLI step 1: run Playwright, parse results, write a readable report
 - [ ] T9 Allure Report integration (offline)
 - [ ] T10 GitLab helper (`glab` or API) with draft merge request / issue templates
@@ -88,7 +88,7 @@ human-readable report without any model.
 **Done when:** a clean Zone B machine installs the agent from the bundle and reaches the model server.
 
 ### Phase 5 - Model qualification (model-dependent: yes)
-- [ ] Run the qualification suite against the current model
+- [ ] Run the qualification suite (`knowledge/qualification/`) against the current model
 - [ ] Record results per model id; define go / no-go thresholds
 
 **Done when:** a scored result exists for the model that will be used.
@@ -118,6 +118,7 @@ human-readable report without any model.
 4. External-storage limits: size, allowed file types, mandatory scanning?
 5. Self-hosted GitLab version; can project/group access tokens be created?
 6. What changes in the AI infrastructure, and when does it finish?
+7. Language for the `qa` CLI: Node/TypeScript (proposed) or Python?
 
 ## Working assumptions (until answered)
 
