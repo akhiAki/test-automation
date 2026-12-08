@@ -9,6 +9,7 @@
   },
   "scripts": {
     "qa": "node src/cli.ts",
+    "test": "node --test \"test/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint .",
     "fmt:check": "oxfmt --check ."

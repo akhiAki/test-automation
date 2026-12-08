@@ -12,6 +12,7 @@ human-readable report. No model is needed for any of this.
   - use `import type` for types, and write the `.ts` extension in relative imports;
   - use only erasable TypeScript (no `enum`, no `namespace`, no constructor parameter properties).
 - **Type checking, lint and format** are dev-only tools: `typescript`, `@types/node`, `oxlint`, `oxfmt`.
+- **Tests** use Node's built-in test runner (`node:test`), so they need no extra packages.
 
 ## One-time setup (Zone A, internet)
 
@@ -63,19 +64,25 @@ tests, and the ten slowest tests. Without `--run` it uses the newest run in `run
 The HTML report is a single self-contained file (light and dark mode, right-to-left text such as
 Persian test titles is displayed correctly). Labels are in English.
 
-## Checks
+## Checks and tests
 
 ```
+yarn test
 yarn typecheck
 yarn lint
 yarn fmt:check
 ```
+
+Without installing anything, the tests also run directly: `node --test "test/*.test.ts"`.
+
+The tests (`test/`) cover the results parser and the report renderers with invented sample data
+(`test/fixtures.ts`). They do not replace a check against a real Playwright run.
 
 ## Status
 
 | Part | State |
 |---|---|
 | T8a scaffold, `help`, `version` | done |
-| T8b `qa run` (execute Playwright, save raw JSON) | done |
-| T8c `qa report` (Markdown/HTML report) | done (written from Playwright's documented JSON format; verify on a real run) |
-| T8d parser tests with sample data | planned |
+| T8b `qa run` (execute Playwright, save raw JSON) | done (verify on a real project) |
+| T8c `qa report` (Markdown/HTML report) | done (verify on a real run) |
+| T8d parser and report tests with sample data | done |
