@@ -22,16 +22,36 @@ yarn add -D typescript @types/node oxlint oxfmt
 
 Commit the resulting `yarn.lock`. Do not hand-edit versions.
 
-## Usage
-
-The CLI itself needs no installed packages:
+## Commands
 
 ```
 node src/cli.ts help
 node src/cli.ts version
+node src/cli.ts run --project <path-to-project> [--grep <pattern>] [--pw-project <name>] [-- <extra playwright args>]
 ```
 
-After `yarn install`, the same commands work as `yarn qa help`.
+After `yarn install`, the same commands work as `yarn qa <command>`.
+
+### `qa run`
+
+Executes `yarn playwright test` inside the target project with the `list`, `json` and `html`
+reporters, and stores everything in `runs/<timestamp>/` (git-ignored):
+
+| File | Content |
+|---|---|
+| `results.json` | Raw Playwright JSON results (input of `qa report`) |
+| `html-report/` | Playwright HTML report |
+| `artifacts/` | Traces, screenshots, videos |
+| `playwright.log` | Full console output |
+| `meta.json` | Start/end time, duration, exit codes, versions, git branch/commit (no secrets) |
+
+Use `--dry-run` first to see the exact command without executing anything.
+
+Exit codes: `0` all passed, `1` test failures, `2` usage error, `3` infrastructure problem
+(timeout, crash, no results file).
+
+The staging URL and any credentials come from the target project's own `.env` and Playwright
+config. `qa` never reads or prints them.
 
 ## Checks
 
@@ -46,6 +66,6 @@ yarn fmt:check
 | Part | State |
 |---|---|
 | T8a scaffold, `help`, `version` | done |
-| T8b `qa run` (execute Playwright, save raw JSON) | planned |
+| T8b `qa run` (execute Playwright, save raw JSON) | done |
 | T8c `qa report` (Markdown/HTML report) | planned |
 | T8d parser tests with sample data | planned |

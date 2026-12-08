@@ -1,5 +1,5 @@
-import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
+import { RUN_HELP, runCli } from './commands/run.ts';
 
 const pkg = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
@@ -10,41 +10,37 @@ const HELP = `qa - QA automation CLI (version ${pkg.version})
 Usage: qa <command> [options]
 
 Commands:
-  run       Run the Playwright suite and save raw results   (planned: T8b)
+  run       Run the Playwright suite and save raw results
   report    Build a readable report from saved results      (planned: T8c)
   version   Print the version
   help      Show this help
+
+Run "qa run --help" for the options of a command.
 `;
 
-function main(argv: string[]): number {
-  const { positionals, values } = parseArgs({
-    args: argv,
-    allowPositionals: true,
-    strict: false,
-    options: {
-      help: { type: 'boolean', short: 'h' },
-      version: { type: 'boolean', short: 'v' },
-    },
-  });
+async function main(argv: string[]): Promise<number> {
+  const [first, ...rest] = argv;
 
-  const command = positionals[0];
-
-  if (values.version === true || command === 'version') {
-    console.log(pkg.version);
-    return 0;
-  }
-  if (values.help === true || command === undefined || command === 'help') {
+  if (first === undefined || first === 'help' || first === '--help' || first === '-h') {
     console.log(HELP);
     return 0;
   }
-  if (command === 'run' || command === 'report') {
-    console.error(`qa ${command}: not implemented yet.`);
+  if (first === 'version' || first === '--version' || first === '-v') {
+    console.log(pkg.version);
+    return 0;
+  }
+  if (first === 'run') {
+    return runCli(rest);
+  }
+  if (first === 'report') {
+    console.error('qa report: not implemented yet.');
     return 2;
   }
 
-  console.error(`Unknown command: ${command}\n`);
+  console.error(`Unknown command: ${first}\n`);
   console.error(HELP);
-  return 1;
+  void RUN_HELP;
+  return 2;
 }
 
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2));
