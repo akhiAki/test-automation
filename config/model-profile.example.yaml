@@ -1,0 +1,37 @@
+# Model profile TEMPLATE.
+# Copy this file to config/model-profile.yaml (git-ignored) and edit the copy.
+# This is the ONLY place that knows about the AI server. When the AI infrastructure
+# changes, edit the copy, re-run the model qualification suite, and nothing else changes.
+
+profile_name: lan-primary
+
+provider:
+  # OpenAI-compatible base URL, including /v1. A stable hostname or reverse-proxy
+  # address is better than a raw IP, so server-side changes do not break clients.
+  base_url: "http://192.168.8.38:6060/v1"
+  # Name of the environment variable that holds the API key (leave as is if the
+  # server needs no key). Never write the key itself in this file.
+  api_key_env: "QA_MODEL_API_KEY"
+
+model:
+  # Exact id returned by GET {base_url}/models. Prefer a stable alias if the server owner provides one.
+  id: ""
+  display_name: ""
+
+limits:
+  context_tokens: 32768        # real context size configured on the server
+  max_output_tokens: 4096
+  request_timeout_seconds: 600
+  max_parallel_requests: 1     # the server is shared; keep low
+
+capabilities:                  # yes | no | unknown (confirm with the qualification suite)
+  tool_calling: unknown
+  structured_json_output: unknown
+  vision: no
+
+# Filled in by the model qualification suite (Phase 5). Keep one record per model id.
+qualification:
+  suite_version: null
+  last_run: null
+  score: null                  # sum of scorecard points
+  decision: null               # go | no-go
