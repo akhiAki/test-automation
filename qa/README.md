@@ -28,6 +28,7 @@ Commit the resulting `yarn.lock`. Do not hand-edit versions.
 node src/cli.ts help
 node src/cli.ts version
 node src/cli.ts run --project <path-to-project> [--grep <pattern>] [--pw-project <name>] [-- <extra playwright args>]
+node src/cli.ts report [--run <run-folder>] [--format md,html]
 ```
 
 After `yarn install`, the same commands work as `yarn qa <command>`.
@@ -53,6 +54,15 @@ Exit codes: `0` all passed, `1` test failures, `2` usage error, `3` infrastructu
 The staging URL and any credentials come from the target project's own `.env` and Playwright
 config. `qa` never reads or prints them.
 
+### `qa report`
+
+Reads `results.json` (and `meta.json`) of a run and writes `report.md` and `report.html` into the
+run folder: verdict, counts, failures with error text and links to traces/screenshots, flaky
+tests, and the ten slowest tests. Without `--run` it uses the newest run in `runs/`.
+
+The HTML report is a single self-contained file (light and dark mode, right-to-left text such as
+Persian test titles is displayed correctly). Labels are in English.
+
 ## Checks
 
 ```
@@ -67,5 +77,5 @@ yarn fmt:check
 |---|---|
 | T8a scaffold, `help`, `version` | done |
 | T8b `qa run` (execute Playwright, save raw JSON) | done |
-| T8c `qa report` (Markdown/HTML report) | planned |
+| T8c `qa report` (Markdown/HTML report) | done (written from Playwright's documented JSON format; verify on a real run) |
 | T8d parser tests with sample data | planned |
