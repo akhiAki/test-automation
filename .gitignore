@@ -1,0 +1,38 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+config/model-profile.yaml
+*.local.*
+
+# Node / Yarn
+node_modules/
+.yarn/cache/
+.yarn/install-state.gz
+.pnp.*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Run and report output
+runs/*
+!runs/.gitkeep
+reports/*
+!reports/.gitkeep
+test-results/
+playwright-report/
+blob-report/
+allure-results/
+allure-report/
+
+# Offline transfer bundles
+bundle/
+*.zip
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

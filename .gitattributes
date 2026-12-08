@@ -1,0 +1,18 @@
+* text=auto
+
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+
+*.md text
+*.json text
+*.yaml text
+*.yml text
+*.ts text
+*.tsx text
+*.js text
+*.py text
+
+*.png binary
+*.jpg binary
+*.zip binary
