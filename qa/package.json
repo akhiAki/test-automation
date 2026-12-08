@@ -1,0 +1,16 @@
+{
+  "name": "qa-cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "QA automation CLI: run Playwright, analyze results, build readable reports",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "qa": "node src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint .",
+    "fmt:check": "oxfmt --check ."
+  }
+}
