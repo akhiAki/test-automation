@@ -1,7 +1,7 @@
 # Architecture
 
 Status: decisions agreed with the owner, unless marked (proposed). Progress and tasks live in
-`docs/ROADMAP.md`.
+`docs/ROADMAP.md`. Operating instructions live in `docs/USAGE.md`.
 
 ## 1. Goals and constraints
 
@@ -23,11 +23,17 @@ Status: decisions agreed with the owner, unless marked (proposed). Progress and 
 
 Project names, URLs and context are internal information: they never exist on A or on GitHub.
 
-Update procedure on B: verify the SHA256, run the update script (replaces tracked files, keeps all
-git-ignored runtime folders, reinstalls dependencies from Verdaccio), then `qa doctor` and
-`qa migrate` (profile files carry a `schema_version`). The previous release zip stays in
-`releases/` for rollback. Later option: ship `git bundle` increments into an internal copy of this
-repository so B can use `git pull`.
+Delivery is implemented by three scripts (see `docs/USAGE.md`):
+
+- `scripts/release.ps1` (machine A): builds `qa-platform-<version>-<commit>.zip` from the tracked files
+  of a git ref, plus a `.sha256` file.
+- `scripts/init-layout.ps1` (machine B): creates the runtime folders, local settings from the examples,
+  restricts `config/.env`, checks prerequisites, optionally prepares `projects/` as a git repository.
+- `scripts/update.ps1` (machine B): verifies the checksum, backs up the code it replaces to
+  `releases/backup-*.zip`, replaces code, docs, templates and scripts, installs dependencies if any,
+  runs a smoke test and logs to `releases/history.log`. Rollback uses the backup zip. Profile files
+  carry a `schema_version`; `qa migrate` (later) upgrades them. Later option: ship `git bundle`
+  increments into an internal copy of this repository so B can use `git pull`.
 
 ## 3. Layout
 
@@ -44,15 +50,16 @@ The tool repository root is the install root, like a typical frontend project.
   knowledge/            qualification suite, default rules and golden tests per project kind
   docs/                 ARCHITECTURE, ROADMAP, USAGE, PROJECTS, COMMANDS (generated)
   n8n/workflows/        exported n8n workflows (optional)
-  scripts/              init-layout, update, release scripts
+  scripts/              release, init-layout and update scripts
   node_modules/         tool dependencies (ignored)
 
   -- runtime data, git-ignored by the tool repository --
-  config/               .env, model-profile.yaml, policy.yaml, paths.yaml (optional)
+  config/               .env, model-profile.yaml, policy.yaml, paths.yaml (optional); *.example files are tracked
   tools/                browsers/  venv/  db/  bin/   (not npm packages; survive tool updates)
   docs-library/         offline documentation of external tools only (Playwright, Python, ...)
   runs/<project>/<timestamp>/   full record of every run
   reports/<project>/latest/     reports ready for reading
+  releases/             backups and update history
   projects/             its own git repository (`qa-projects`), see below
 ```
 
@@ -149,17 +156,25 @@ review, done or rejected.
 Natural-language planning depends on the model and comes after model qualification. Explicit commands
 work from the start.
 
-## 9. n8n (proposed)
+## 9. n8n (decided)
 
-n8n is optional and is used for scheduling, GitLab webhooks, forms or chat input, approval steps,
-notifications and monitoring. Each workflow step is one node that calls exactly one catalog step and
-passes its JSON output to the next node. Nodes contain no logic. A failing step is visible at its node
-and can be retried alone. Workflows are exported to `n8n/workflows/` and versioned. Secrets stay in
-the tool's `.env`, not in n8n. Until n8n is in place, Windows Task Scheduler and the command line do
-the same job.
+n8n runs in Docker on machine B. Reasons: n8n installs through npm are deprecated from n8n 3.0, the npm
+install supports only Node 20.19 to 24.x (the tool itself runs on newer Node), and the Execute Command
+node is disabled by default since n8n 2.0 because it allows arbitrary commands.
 
-Open: how n8n reaches `qa` on B (native install, Docker with mounted folders, or a local HTTP bridge
-`qa serve`).
+n8n does not run commands itself. The tool exposes a local HTTP bridge, `qa serve`, that offers only
+the catalog steps, protected by a token and bound to a local or Docker-only interface. Each workflow
+step is one HTTP Request node that starts one catalog step and passes its JSON result to the next node.
+Long steps run as jobs that n8n polls or that call back. Nodes contain no logic, a failing step is
+visible at its node and can be retried alone, and every step can also be run by hand.
+
+n8n is used for scheduling, GitLab webhooks, forms or chat input, approval steps, notifications and
+monitoring. Workflows are exported to `n8n/workflows/` and versioned. Secrets stay in the tool's
+`.env`, not in n8n. Until n8n is in place, Windows Task Scheduler and the command line do the same job.
+
+Open: confirm that a container can reach the bridge on machine B (loopback-bound services may not be
+reachable from the container; then bind to the Docker interface and restrict it by firewall and
+token). Fallback: native n8n on Node 24 managed with nvm; one Node 24 then serves both n8n and the tool.
 
 ## 10. Security
 

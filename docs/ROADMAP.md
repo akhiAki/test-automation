@@ -1,12 +1,12 @@
-# QA Automation Platform - Roadmap (v3)
+# QA Automation Platform - Roadmap (v3.1)
 
 Self-hosted, offline-first, AI-assisted QA platform for frontend, backend and full-stack web
 applications. It runs and analyzes tests, produces readable reports, proposes new or updated tests
 and documentation from git changes, runs offline security scans, and files GitLab merge requests /
 issues only after human approval.
 
-Design details: `docs/ARCHITECTURE.md`. This file is the single source of truth for progress. Tick a
-box only when its acceptance criterion is met. One task = one commit.
+Design details: `docs/ARCHITECTURE.md`. Operating the tool: `docs/USAGE.md`. This file is the single
+source of truth for progress. Tick a box only when its acceptance criterion is met. One task = one commit.
 
 ## Principles
 
@@ -37,7 +37,7 @@ Legend: `[ ]` todo, `[x]` done. (unverified) = written but not yet run on machin
 ### Phase 0 - Decisions
 - [x] T1 Working branch `cloud-develop`
 - [x] T2 Roadmap
-- [x] T9 Architecture decisions (`docs/ARCHITECTURE.md`) and roadmap v3
+- [x] T9 Architecture decisions (`docs/ARCHITECTURE.md`)
 - [ ] Answer the open questions below
 - [ ] Agree on the model contract with the AI server owner
 
@@ -48,10 +48,11 @@ Legend: `[ ]` todo, `[x]` done. (unverified) = written but not yet run on machin
 - [x] T6 `AGENTS.md`
 - [x] T7 Model qualification suite (files; first scored run in Phase 8)
 - [x] T8 `qa run`, `qa report` and tests (unverified)
-- [ ] T10 Restructure the repository to the root layout (move `qa/` to the root: `src/`, `test/`, `package.json`, configs; update `.gitignore` and docs)
-- [ ] T11 Delivery v0: release script (zip + SHA256), `init-layout.ps1`, update script, `docs/USAGE.md` (install, update, rollback), verification checklist for machine B
+- [x] T10 Root layout: tool code at the repository root
+- [x] T11 Delivery v0: `scripts/release.ps1`, `scripts/init-layout.ps1`, `scripts/update.ps1`, `docs/USAGE.md` (unverified)
+- [ ] Owner: run the verification checklist of `docs/USAGE.md` on machine B and report results
 - [ ] T12 Config and paths loader, `.env` layering, `qa doctor`, `qa init` (adds the `yaml` dependency)
-- [ ] T13 Templates: complete sample `project.yaml` per kind, `.env.example`, `context/` files, `agent/` files; `docs/PROJECTS.md`
+- [ ] T13 Templates: complete sample `project.yaml` per kind, `.env.example` for projects, `context/` files, `agent/` files; `docs/PROJECTS.md`
 - [ ] T14 Command catalog `catalog/commands.yaml`, `qa commands`, `--print`, `--json` step contract, generated `docs/COMMANDS.md`
 - [ ] T15 `qa sync` and `qa changes` (commit range, changed files, dependency changes), `qa du`, `qa clean`, `qa prune`
 - [ ] T16 Allure 3 integration (`qa allure`, history file, single-file report)
@@ -101,8 +102,8 @@ can be added from a profile, synced, tested and reported.
 
 ### Phase 11 - Interaction and orchestration
 - [ ] Task cards and lifecycle (draft to done), `qa task`
-- [ ] n8n workflows: one node per catalog step, forms or chat for input and approval, notifications
-- [ ] Decide how n8n reaches `qa` on machine B
+- [ ] `qa serve`: local HTTP bridge exposing only catalog steps (token, local/Docker-only interface, async jobs)
+- [ ] n8n in Docker: one HTTP Request node per catalog step, forms or chat for input and approval, notifications; verify container-to-host reachability on machine B
 
 ### Phase 12 - Maintenance
 - [ ] Monthly refresh of docs library and scanner databases; release and update routine
@@ -110,13 +111,12 @@ can be added from a profile, synced, tested and reported.
 ## Open questions
 
 1. Python 3 minor version on machine B (documentation and tool versions only).
-2. Is Docker available on machine B, or must n8n run natively? Is n8n supported on Node 26?
-3. Personal chat environment for input and approval: n8n chat/forms only, or also a separate chat UI?
-4. Which test databases are available on machine B for backend tests?
-5. Internal package registry details (Verdaccio mirrors for allure, allure-playwright, opencode-ai?).
-6. External-storage limits for the release zip (size, allowed types, scanning).
-7. Self-hosted GitLab version; can project access tokens be created?
-8. What changes in the AI infrastructure, and when does it finish?
+2. Personal chat environment for input and approval: n8n chat/forms only, or also a separate chat UI?
+3. Which test databases are available on machine B for backend tests?
+4. Internal package registry details (Verdaccio mirrors for allure, allure-playwright, opencode-ai?).
+5. External-storage limits for the release zip (size, allowed types, scanning).
+6. Self-hosted GitLab version; can project access tokens be created?
+7. What changes in the AI infrastructure, and when does it finish?
 
 ## Decisions taken
 
@@ -125,5 +125,6 @@ can be added from a profile, synced, tested and reported.
 - Layout: repository root is the install root; runtime data is git-ignored; no `QA_HOME`.
 - Projects: `projects/<name>/repo` (develop, auto-pulled, not versioned) plus `work/` worktrees; profiles and context versioned in an internal GitLab repository.
 - OpenCode: CLI, not the desktop app.
+- n8n: Docker, talking to the tool through the `qa serve` bridge (n8n npm installs are deprecated from n8n 3.0, support Node 20.19 to 24.x only, and the Execute Command node is off by default since n8n 2.0). Fallback: native n8n on Node 24.
 - Login (Keycloak) is handled by the owner; staging URLs come from each project's `.env`.
 - JS/TS package manager: Yarn.
