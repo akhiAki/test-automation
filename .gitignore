@@ -3,7 +3,15 @@
 .env.*
 !.env.example
 config/model-profile.yaml
+config/policy.yaml
+config/paths.yaml
 *.local.*
+
+# Runtime data created on the machine that runs the tool (never committed)
+/projects/
+/tools/
+/docs-library/
+/releases/
 
 # Node / Yarn
 node_modules/
@@ -26,6 +34,7 @@ playwright-report/
 blob-report/
 allure-results/
 allure-report/
+test/out/
 
 # Offline transfer bundles
 bundle/

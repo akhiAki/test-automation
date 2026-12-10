@@ -2,38 +2,62 @@
 
 Self-hosted, offline-first, AI-assisted QA automation platform.
 
-It reads code, writes documentation, runs and analyzes Playwright (E2E-first) tests,
-proposes new or updated tests from git changes, runs offline security scans, and
-files GitLab merge requests / issues only after human approval.
+It reads code, writes documentation, runs and analyzes Playwright (E2E-first) tests, proposes new or
+updated tests from git changes, runs offline security scans, and files GitLab merge requests /
+issues only after human approval. It works for frontend, backend and full-stack projects, each
+added by configuration.
 
-Progress and the task list live in [`docs/ROADMAP.md`](docs/ROADMAP.md).
-
-## Design in one paragraph
-
-Deterministic scripts do the work (run tests, diff, lint, type check, scans). A local,
-OpenAI-compatible model only interprets results and drafts proposals. Everything is
-prepared on an internet-connected machine (Zone A) and moved to the company network
-(Zone B) as a verified transfer bundle. All model details live in one file, so the AI
-infrastructure can change without touching anything else.
+- Progress and the task list: [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- Design decisions: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 
 ## Layout
 
+The repository root is the install root (see the architecture document for details).
+
 | Path | Purpose |
 |---|---|
-| `config/` | Templates and settings (model profile, project registry). Real secrets are never committed. |
-| `knowledge/` | Rules, golden example tests, prompt templates, per-project context. |
-| `qa/` | The `qa` command-line tool (test runs, diff analysis, reports). |
-| `scripts/` | Setup, bundle-building and install scripts. |
-| `docs/` | Roadmap and documentation. |
-| `runs/` | Output of each run (git-ignored). |
-| `reports/` | Generated human-readable reports (git-ignored). |
+| `src/` | Tool source (TypeScript, run directly by Node) |
+| `test/` | Tests of the tool |
+| `config/` | Templates (tracked) and machine settings (git-ignored: `.env`, `model-profile.yaml`, ...) |
+| `knowledge/` | Rules, golden example tests, model qualification suite |
+| `docs/` | Roadmap, architecture, documentation |
+| `scripts/` | Setup, release and update scripts |
+| `runs/`, `reports/` | Run records and reports (git-ignored) |
+| `projects/`, `tools/`, `docs-library/` | Runtime data on the machine that runs the tool (git-ignored) |
 
-## Conventions
+Do not run `git clean -fdx` here: it would delete the runtime data.
 
-- JavaScript/TypeScript tooling uses **Yarn**. Linting/formatting uses **Oxc** (`oxlint`, `oxfmt`).
-- One task = one commit. Tick the matching box in `docs/ROADMAP.md` when its acceptance criterion is met.
-- Secrets (`.env`, API keys, tokens, `config/model-profile.yaml`) are git-ignored.
-- AI output goes to a branch / draft merge request / draft issue. Nothing is merged automatically.
+## Commands
+
+The tool needs no installed packages to run (Node 22.18 or newer):
+
+```
+node src/cli.ts help
+node src/cli.ts version
+node src/cli.ts run --project <path-to-project> [--grep <pattern>] [--pw-project <name>] [-- <extra playwright args>]
+node src/cli.ts report [--run <run-folder>] [--format md,html]
+```
+
+- `run` executes `yarn playwright test` inside the target project (reporters `list`, `json`, `html`) and
+  stores `results.json`, `html-report/`, `artifacts/`, `playwright.log` and `meta.json` in
+  `runs/<timestamp>/`. Use `--dry-run` first to see the exact command. Exit codes: 0 all passed,
+  1 test failures, 2 usage error, 3 infrastructure problem.
+- `report` reads a run and writes `report.md` and `report.html` (verdict, counts, failures with error
+  text and artifact links, flaky tests, slowest tests). Without `--run` it uses the newest run.
+
+Staging URLs and credentials come from the target project's own `.env` and Playwright config; the
+tool never reads or prints them. Both commands are written from Playwright's documented formats and
+still need to be verified on a real project.
+
+## Development
+
+- Zero runtime dependencies so far (Node built-ins only). Code is erasable TypeScript run by Node's
+  native type stripping: use `import type` and write the `.ts` extension in relative imports; no
+  `enum`, `namespace` or constructor parameter properties.
+- One-time setup on a machine with internet or a package mirror:
+  `yarn add -D typescript @types/node oxlint oxfmt`, then commit `yarn.lock`.
+- Checks: `yarn test` (or `node --test "test/*.test.ts"`), `yarn typecheck`, `yarn lint`, `yarn fmt:check`.
+- One task = one commit; tick the matching box in `docs/ROADMAP.md`.
 
 ## Branches
 
