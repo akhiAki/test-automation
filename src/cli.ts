@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { runCli } from './commands/run.ts';
 import { reportCli } from './commands/report.ts';
+import { syncCli } from './commands/sync.ts';
+import { changesCli } from './commands/changes.ts';
 
 const pkg = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
@@ -13,6 +15,8 @@ Usage: qa <command> [options]
 Commands:
   run       Run the Playwright suite and save raw results
   report    Build a readable report (Markdown and HTML) from a saved run
+  sync      Fast-forward a project's develop branch and record what changed
+  changes   Summarize changes since the last reviewed commit and find missing tests
   version   Print the version
   help      Show this help
 
@@ -32,6 +36,8 @@ async function main(argv: string[]): Promise<number> {
   }
   if (first === 'run') return runCli(rest);
   if (first === 'report') return reportCli(rest);
+  if (first === 'sync') return syncCli(rest);
+  if (first === 'changes') return changesCli(rest);
 
   console.error(`Unknown command: ${first}\n`);
   console.error(HELP);
