@@ -1,0 +1,15 @@
+# QA-only packages for backend tests.
+# The QA tool installs them into projects/<name>/.venv, never into the project's own requirements.
+# djangorestframework is a dependency of the project itself and is not listed here.
+#
+# Versions are left open on purpose. After the first install on the target machine, freeze them:
+#   pip freeze > requirements-qa.lock.txt
+# and install from the lock file afterwards, so every run uses the same versions.
+pytest
+pytest-django
+pytest-xdist
+pytest-cov
+factory_boy
+responses
+requests
+allure-pytest

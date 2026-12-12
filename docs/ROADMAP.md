@@ -1,12 +1,13 @@
-# QA Automation Platform - Roadmap (v3.1)
+# QA Automation Platform - Roadmap (v3.2)
 
 Self-hosted, offline-first, AI-assisted QA platform for frontend, backend and full-stack web
 applications. It runs and analyzes tests, produces readable reports, proposes new or updated tests
 and documentation from git changes, runs offline security scans, and files GitLab merge requests /
 issues only after human approval.
 
-Design details: `docs/ARCHITECTURE.md`. Operating the tool: `docs/USAGE.md`. This file is the single
-source of truth for progress. Tick a box only when its acceptance criterion is met. One task = one commit.
+Design details: `docs/ARCHITECTURE.md`. Operating the tool: `docs/USAGE.md`. Adding projects:
+`docs/PROJECTS.md`. This file is the single source of truth for progress. Tick a box only when its
+acceptance criterion is met. One task = one commit.
 
 ## Principles
 
@@ -26,7 +27,7 @@ source of truth for progress. Tick a box only when its acceptance criterion is m
 | Kind | Stack today | Test layers |
 |---|---|---|
 | Frontend | React 19, MUI 9, Vite, MapLibre GL | Playwright E2E (main), component tests, visual regression, accessibility (axe), map checks |
-| Backend | Python, Django, REST (Node.js later) | pytest + pytest-django, API tests, OpenAPI-based tests (Schemathesis), static analysis, security |
+| Backend | Python, Django, DRF | pytest, pytest-django, pytest-xdist, pytest-cov, factory_boy, responses, requests (Node.js later) |
 | Full-stack | Frontend + backend on staging | Playwright E2E with data seeding via API, UI-vs-API checks, smoke suite |
 | Cross-cutting | All | Offline security scans, Allure 3, AI analysis and test drafting |
 
@@ -51,8 +52,9 @@ Legend: `[ ]` todo, `[x]` done. (unverified) = written but not yet run on machin
 - [x] T10 Root layout: tool code at the repository root
 - [x] T11 Delivery v0: `scripts/release.ps1`, `scripts/init-layout.ps1`, `scripts/update.ps1`, `docs/USAGE.md` (unverified)
 - [ ] Owner: run the verification checklist of `docs/USAGE.md` on machine B and report results
-- [ ] T12 Config and paths loader, `.env` layering, `qa doctor`, `qa init` (adds the `yaml` dependency)
-- [ ] T13 Templates: complete sample `project.yaml` per kind, `.env.example` for projects, `context/` files, `agent/` files; `docs/PROJECTS.md`
+- [x] T13a Project templates: `project.yaml` per kind, `.env.example`, `context/`, `agent/`, `docs/PROJECTS.md`
+- [x] T13b Backend starter `templates/backend-starter/` (pytest setup, DB guard, factories, three test styles; unverified)
+- [ ] T12 Config and paths loader, `.env` layering, `qa doctor`, `qa init` (adds the `yaml` dependency; needs `yarn add yaml` and `yarn.lock` from machine A)
 - [ ] T14 Command catalog `catalog/commands.yaml`, `qa commands`, `--print`, `--json` step contract, generated `docs/COMMANDS.md`
 - [ ] T15 `qa sync` and `qa changes` (commit range, changed files, dependency changes), `qa du`, `qa clean`, `qa prune`
 - [ ] T16 Allure 3 integration (`qa allure`, history file, single-file report)
@@ -67,10 +69,11 @@ can be added from a profile, synced, tested and reported.
 - [ ] Map testing kit for MapLibre GL: headless WebGL, idle wait, tile/style stubbing, screenshot tolerances
 - [ ] Accessibility (axe) and visual regression conventions
 
-### Phase 3 - Backend layer (built from scratch; no tests exist today)
-- [ ] pytest-django starter: settings, fixtures, factories, coverage; database from an environment variable with a deny rule for protected hosts
-- [ ] API test conventions and golden examples
-- [ ] OpenAPI-based tests with Schemathesis (needs a schema, for example from drf-spectacular)
+### Phase 3 - Backend layer (built from scratch; tests live in each project's `tests/`)
+- [x] pytest-django starter template (see T13b)
+- [ ] `pytest` runner in the tool: venv creation, QA packages, environment variables, `xdist`, coverage, Allure output
+- [ ] API test conventions and golden examples taken from real project tests
+- [ ] Optional: OpenAPI-based tests with Schemathesis (needs a schema, for example from drf-spectacular)
 - [ ] Node.js backend adapter (Vitest/Jest + supertest), later
 
 ### Phase 4 - Full-stack layer
@@ -78,7 +81,7 @@ can be added from a profile, synced, tested and reported.
 - [ ] Cross-layer checks and a staging smoke suite
 
 ### Phase 5 - Offline documentation library (external tools only)
-- [ ] Doc sets pinned to versions: Playwright 1.64.1, React, MUI, MapLibre GL JS, Django, DRF, pytest, Schemathesis, Allure, GitLab
+- [ ] Doc sets pinned to versions: Playwright 1.64.1, React, MUI, MapLibre GL JS, Django, DRF, pytest and plugins, Allure, GitLab
 - [ ] Import script (machine A), manifests, indexes, `qa docs search|get`, configurable `docs.source`
 
 ### Phase 6 - Offline security tooling
@@ -110,13 +113,14 @@ can be added from a profile, synced, tested and reported.
 
 ## Open questions
 
-1. Python 3 minor version on machine B (documentation and tool versions only).
-2. Personal chat environment for input and approval: n8n chat/forms only, or also a separate chat UI?
-3. Which test databases are available on machine B for backend tests?
-4. Internal package registry details (Verdaccio mirrors for allure, allure-playwright, opencode-ai?).
-5. External-storage limits for the release zip (size, allowed types, scanning).
-6. Self-hosted GitLab version; can project access tokens be created?
-7. What changes in the AI infrastructure, and when does it finish?
+1. Are full-stack applications one repository (frontend/ and backend/ folders) or two repositories?
+2. Python 3 minor version on machine B (documentation and tool versions only).
+3. Personal chat environment for input and approval: n8n chat/forms only, or also a separate chat UI?
+4. Which test databases are available on machine B for backend tests?
+5. Internal package registry details (Verdaccio mirrors for allure, allure-playwright, opencode-ai?).
+6. External-storage limits for the release zip (size, allowed types, scanning).
+7. Self-hosted GitLab version; can project access tokens be created?
+8. What changes in the AI infrastructure, and when does it finish?
 
 ## Decisions taken
 
@@ -124,6 +128,7 @@ can be added from a profile, synced, tested and reported.
 - Reporting: Allure 3 (Node, no Java).
 - Layout: repository root is the install root; runtime data is git-ignored; no `QA_HOME`.
 - Projects: `projects/<name>/repo` (develop, auto-pulled, not versioned) plus `work/` worktrees; profiles and context versioned in an internal GitLab repository.
+- Backend tests: pytest, pytest-django, pytest-xdist, pytest-cov, factory_boy, responses, requests (djangorestframework is the project's own); tests live inside each backend repository under `tests/`; QA packages are installed into the project's `.venv`, not its requirements.
 - OpenCode: CLI, not the desktop app.
 - n8n: Docker, talking to the tool through the `qa serve` bridge (n8n npm installs are deprecated from n8n 3.0, support Node 20.19 to 24.x only, and the Execute Command node is off by default since n8n 2.0). Fallback: native n8n on Node 24.
 - Login (Keycloak) is handled by the owner; staging URLs come from each project's `.env`.
