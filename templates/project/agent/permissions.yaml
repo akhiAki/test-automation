@@ -1,0 +1,40 @@
+# Command permissions for the agent in this project (template).
+# The tool enforces these together with the global command catalog (catalog/commands.yaml).
+# The stricter of the two always applies. Adjust the patterns to the project.
+schema_version: 1
+
+allow:
+  - 'git status'
+  - 'git diff*'
+  - 'git log*'
+  - 'git show*'
+  - 'yarn playwright test*'
+  - 'yarn tsc --noEmit'
+  - 'yarn oxlint*'
+  - 'yarn oxfmt --check*'
+  - 'pytest*'
+  - 'python -m pytest*'
+
+ask:                                  # allowed only after explicit approval
+  - 'yarn install*'
+  - 'pip install*'
+  - 'git add*'
+  - 'git commit*'
+
+deny:
+  - 'git push*'
+  - 'git merge*'
+  - 'git rebase*'
+  - 'git reset --hard*'
+  - 'git clean*'
+  - 'rm *'
+  - 'del *'
+  - 'curl *'
+  - 'Invoke-WebRequest*'
+
+deny_paths:                           # never readable by the agent
+  - '.env'
+  - '.env.*'
+  - '**/*.pem'
+  - '**/*.key'
+  - '**/secrets/**'

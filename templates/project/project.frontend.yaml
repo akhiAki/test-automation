@@ -1,0 +1,58 @@
+# Project profile (frontend). Copy to projects/<name>/project.yaml and edit.
+#
+# TODO(owner) = only you know it.  TODO(model) = the agent can fill it in by reading the repository.
+# Secrets and URLs never go in this file: write the NAME of an environment variable (*_env) here and
+# put its value in the project's .env file.
+schema_version: 1
+name: my-frontend                    # folder name in projects/: lowercase letters, digits, hyphens
+description: TODO(owner) one sentence about what the app does
+kind: frontend                       # frontend | backend | fullstack
+
+repo:
+  url: https://gitlab.example.internal/group/my-frontend.git   # TODO(owner)
+  branch: develop
+  clone_depth: 0                     # 0 = full history, N = shallow clone (smaller and faster)
+  token_env: GITLAB_TOKEN            # read-only token; the value lives in config/.env or the project .env
+
+workspace:
+  mode: worktree                     # worktree (default) | in-repo
+  branch_prefix: ai/qa-              # AI work is committed locally on branches with this prefix, never pushed
+
+sync:
+  reinstall_on_lock_change: true     # reinstall dependencies when yarn.lock changes
+
+environments:
+  default: staging
+  staging:
+    base_url_env: MY_FRONTEND_BASE_URL   # URL of the deployed app that E2E tests open
+
+frontend:
+  package_manager: yarn
+  node_version: TODO(owner)          # optional; qa doctor warns on a mismatch
+  map:
+    library: maplibre-gl             # maplibre-gl | mapbox-gl | none
+    style_url_env: MY_FRONTEND_MAP_STYLE_URL   # internal style/tile server (optional)
+    stub_tiles: true                 # tests answer style and tile requests from fixtures
+  checks:
+    accessibility: false             # axe checks
+    visual_regression: false         # screenshot baselines
+
+runners:
+  - id: e2e
+    type: playwright
+    cwd: .                           # relative to repo/
+    pw_projects: [chromium]          # Playwright project names; empty = all
+    timeout_min: 60
+  - id: components
+    type: playwright
+    cwd: .
+    pw_projects: [components]        # component tests
+    timeout_min: 30
+
+reports:
+  allure: true
+  keep_runs_days: 90                 # qa prune removes older runs
+
+tests:
+  dir: e2e                           # TODO(model) where test files live in the repository
+  naming: '*.spec.ts'

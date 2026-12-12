@@ -1,0 +1,64 @@
+# Project profile (backend). Copy to projects/<name>/project.yaml and edit.
+#
+# TODO(owner) = only you know it.  TODO(model) = the agent can fill it in by reading the repository.
+# Secrets and URLs never go in this file: write the NAME of an environment variable (*_env) here and
+# put its value in the project's .env file.
+schema_version: 1
+name: my-api                         # folder name in projects/: lowercase letters, digits, hyphens
+description: TODO(owner) one sentence about what the service does
+kind: backend                        # frontend | backend | fullstack
+
+repo:
+  url: https://gitlab.example.internal/group/my-api.git   # TODO(owner)
+  branch: develop
+  clone_depth: 0
+  token_env: GITLAB_TOKEN
+
+workspace:
+  mode: worktree
+  branch_prefix: ai/qa-
+
+sync:
+  reinstall_on_lock_change: true     # reinstall when requirements files change
+
+environments:
+  default: staging
+  staging:
+    base_url_env: MY_API_BASE_URL    # used only by external API tests (requests against a running server)
+
+backend:
+  framework: django                  # django | node
+  python: python                     # interpreter used to create projects/<name>/.venv
+  requirements: [requirements.txt]   # TODO(model) files inside repo/ that install the application
+  qa_requirements: tool              # QA-only packages come from the tool's requirements-qa.txt, installed into .venv
+  settings_module: config.settings_test   # TODO(model) Django settings module used by tests
+  database:
+    url_env: MY_API_TEST_DATABASE_URL     # a TEST database only, never staging or production
+    allow_hosts: [localhost, 127.0.0.1]   # TODO(owner) add the internal test database host
+    deny_hosts: []                        # TODO(owner) hosts that tests must never use
+  api:
+    openapi_schema: none             # optional path or URL of an OpenAPI schema (enables schema-based tests later)
+
+runners:
+  - id: unit-api
+    type: pytest
+    cwd: .
+    markers: 'not external'          # in-process tests: unit, API with APIClient
+    xdist: auto                      # auto | N | off
+    coverage: true
+    timeout_min: 30
+  - id: external-api
+    type: pytest
+    cwd: .
+    markers: external                # tests that call a running server with requests
+    allow_writes: false              # external tests may only read unless this is true
+    base_url_env: MY_API_BASE_URL
+    timeout_min: 15
+
+reports:
+  allure: true
+  keep_runs_days: 90
+
+tests:
+  dir: tests                         # tests live inside the project repository
+  layout: [unit, api, external]

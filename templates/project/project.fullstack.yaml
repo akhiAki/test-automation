@@ -1,0 +1,101 @@
+# Project profile (full-stack: frontend + backend). Copy to projects/<name>/project.yaml and edit.
+#
+# TODO(owner) = only you know it.  TODO(model) = the agent can fill it in by reading the repository.
+# Secrets and URLs never go in this file: write the NAME of an environment variable (*_env) here and
+# put its value in the project's .env file.
+schema_version: 1
+name: my-webapp                      # folder name in projects/: lowercase letters, digits, hyphens
+description: TODO(owner) one sentence about what the application does
+kind: fullstack                      # frontend | backend | fullstack
+
+# Option A: one repository containing both parts (default).
+repo:
+  url: https://gitlab.example.internal/group/my-webapp.git   # TODO(owner)
+  branch: develop
+  clone_depth: 0
+  token_env: GITLAB_TOKEN
+
+# Option B: two repositories. Remove the repo: block above and use this instead.
+# Each repository is cloned into repo/<id>/ and every runner's cwd starts with that folder.
+# repos:
+#   - id: frontend
+#     url: https://gitlab.example.internal/group/my-webapp-frontend.git
+#     branch: develop
+#   - id: backend
+#     url: https://gitlab.example.internal/group/my-webapp-backend.git
+#     branch: develop
+
+workspace:
+  mode: worktree
+  branch_prefix: ai/qa-
+
+sync:
+  reinstall_on_lock_change: true
+
+environments:
+  default: staging
+  staging:
+    base_url_env: MY_WEBAPP_BASE_URL     # the deployed web application
+    api_url_env: MY_WEBAPP_API_URL       # the deployed API (for external API tests and data seeding)
+
+frontend:
+  dir: frontend                      # relative to repo/ (Option A) - TODO(model)
+  package_manager: yarn
+  map:
+    library: maplibre-gl             # maplibre-gl | mapbox-gl | none
+    style_url_env: MY_WEBAPP_MAP_STYLE_URL
+    stub_tiles: true
+  checks:
+    accessibility: false
+    visual_regression: false
+
+backend:
+  dir: backend                       # relative to repo/ (Option A) - TODO(model)
+  framework: django
+  python: python
+  requirements: [requirements.txt]   # TODO(model) relative to the backend dir
+  qa_requirements: tool
+  settings_module: config.settings_test   # TODO(model)
+  database:
+    url_env: MY_WEBAPP_TEST_DATABASE_URL
+    allow_hosts: [localhost, 127.0.0.1]   # TODO(owner)
+    deny_hosts: []                        # TODO(owner)
+
+seed:
+  method: none                       # none | api | management-command
+  notes: TODO(owner) how test data is created and removed (for example through the API with a test user)
+
+runners:
+  - id: e2e
+    type: playwright
+    cwd: frontend
+    pw_projects: [chromium]
+    timeout_min: 60
+  - id: smoke
+    type: playwright
+    cwd: frontend
+    pw_projects: [chromium]
+    grep: '@smoke'                   # a small, fast subset for scheduled checks
+    timeout_min: 15
+  - id: unit-api
+    type: pytest
+    cwd: backend
+    markers: 'not external'
+    xdist: auto
+    coverage: true
+    timeout_min: 30
+  - id: external-api
+    type: pytest
+    cwd: backend
+    markers: external
+    allow_writes: false
+    base_url_env: MY_WEBAPP_API_URL
+    timeout_min: 15
+
+reports:
+  allure: true
+  keep_runs_days: 90
+
+tests:
+  frontend_dir: e2e                  # TODO(model) relative to the frontend dir
+  backend_dir: tests                 # relative to the backend dir
