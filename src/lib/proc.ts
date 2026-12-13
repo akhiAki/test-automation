@@ -27,7 +27,7 @@ function killTree(pid: number | undefined): void {
     spawnSync('taskkill', ['/pid', String(pid), '/T', '/F']);
   } else {
     try {
-      process.kill(pid, 'SIGTERM');
+      process.kill(-pid, 'SIGTERM'); // the whole process group (the child runs detached on POSIX)
     } catch {
       // process already gone
     }
@@ -36,7 +36,7 @@ function killTree(pid: number | undefined): void {
 
 /**
  * Run a shell command, echo its output to the console, copy it to a log file,
- * and stop it if it exceeds the timeout.
+ * and stop it (with everything it started) if it exceeds the timeout.
  */
 export function runCommand(options: RunOptions): Promise<RunResult> {
   return new Promise((resolvePromise) => {
@@ -47,6 +47,7 @@ export function runCommand(options: RunOptions): Promise<RunResult> {
       shell: true,
       env: { ...process.env, ...options.env },
       stdio: ['ignore', 'pipe', 'pipe'],
+      detached: process.platform !== 'win32',
     });
 
     let timedOut = false;
