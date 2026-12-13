@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { parseResults } from '../lib/results.ts';
+import { parseAnyResults } from '../lib/parse-any.ts';
 import { renderHtml, renderMarkdown } from '../lib/report.ts';
 import type { RunMeta } from '../lib/report.ts';
 
@@ -10,6 +10,8 @@ const REPO_ROOT = resolve(import.meta.dirname, '..', '..');
 export const REPORT_HELP = `qa report - build a readable report from a saved run
 
 Usage: qa report [options]
+
+Works for runs made by qa run (Playwright) and qa pytest.
 
 Options:
   --run <dir>       Run folder containing results.json (default: the newest one in <repo>/runs)
@@ -63,7 +65,7 @@ export async function reportCli(args: string[]): Promise<number> {
 
   const runDir = values.run !== undefined ? resolve(values.run) : latestRun();
   if (runDir === null) {
-    console.error('qa report: no run found. Run "qa run" first or pass --run <dir>.');
+    console.error('qa report: no run found. Run qa run or qa pytest first, or pass --run <dir>.');
     return 3;
   }
   const resultsFile = join(runDir, 'results.json');
@@ -74,7 +76,7 @@ export async function reportCli(args: string[]): Promise<number> {
 
   let run;
   try {
-    run = parseResults(JSON.parse(readFileSync(resultsFile, 'utf8')));
+    run = parseAnyResults(JSON.parse(readFileSync(resultsFile, 'utf8')));
   } catch (error) {
     console.error(`qa report: cannot read results.json: ${(error as Error).message}`);
     return 3;

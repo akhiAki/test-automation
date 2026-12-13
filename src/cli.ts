@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { runCli } from './commands/run.ts';
+import { pytestCli } from './commands/pytest.ts';
 import { reportCli } from './commands/report.ts';
 import { syncCli } from './commands/sync.ts';
 import { changesCli } from './commands/changes.ts';
@@ -13,7 +14,8 @@ const HELP = `qa - QA automation CLI (version ${pkg.version})
 Usage: qa <command> [options]
 
 Commands:
-  run       Run the Playwright suite and save raw results
+  run       Run a Playwright suite and save raw results
+  pytest    Run a Django/pytest backend suite (own virtual environment) and save results
   report    Build a readable report (Markdown and HTML) from a saved run
   sync      Fast-forward a project's develop branch and record what changed
   changes   Summarize changes since the last reviewed commit and find missing tests
@@ -35,6 +37,7 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (first === 'run') return runCli(rest);
+  if (first === 'pytest') return pytestCli(rest);
   if (first === 'report') return reportCli(rest);
   if (first === 'sync') return syncCli(rest);
   if (first === 'changes') return changesCli(rest);
