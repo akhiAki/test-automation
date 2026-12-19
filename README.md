@@ -43,6 +43,10 @@ node src/cli.ts pytest --project <path-to-repository> [--requirements <file>] [-
 node src/cli.ts report [--run <run-folder>] [--format md,html]
 node src/cli.ts sync --project <path-to-repository> [--branch develop] [--dry-run] [--json]
 node src/cli.ts changes --project <path-to-repository> [--from <commit>] [--mark] [--patch] [--json]
+node src/cli.ts du [--json]
+node src/cli.ts clean --project <name|path> [--target venv,node-modules,work] [--force] [--yes]
+node src/cli.ts prune [--keep-days 90] [--keep-last 10] [--keep-backups 5] [--yes]
+node src/cli.ts model-check --profile config/model-profile.yaml --env-file config/.env [--long-prompt-tokens <n>]
 ```
 
 - `run` executes `yarn playwright test` inside the target project (reporters `list`, `json`, `html`) and
@@ -68,30 +72,46 @@ node src/cli.ts changes --project <path-to-repository> [--from <commit>] [--mark
   source, test, style, docs, dependency, migration or config, and where tests may be missing (by file
   naming convention). Output: `changes.md`, `changes.json` and, with `--patch`, a size-limited
   `changes.patch`. `--mark` records the end of the range as reviewed, so the next run starts there.
+- `du` shows disk usage of runs, reports, projects (split into clone, work trees, virtual environment,
+  state), tools, docs library, releases and the tool's own `node_modules`.
+- `clean` removes rebuildable files of one project: the virtual environment (only a real one, with
+  `pyvenv.cfg`), `node_modules` folders and git work trees under `work/` (removed with `git worktree
+  remove`; branches and commits stay in the clone; work trees with uncommitted changes are skipped
+  unless `--force`). It shows a plan and deletes only with `--yes`. State, profile, context and the clone
+  itself are never touched.
+- `prune` deletes old run folders (named `YYYYMMDD-HHMMSS` under `runs/`) and old `releases/backup-*.zip`
+  files: runs older than `--keep-days` that are not among the newest `--keep-last`, and all but the newest
+  `--keep-backups` backups. It shows a plan and deletes only with `--yes`.
+- `model-check` tests an OpenAI-compatible model server: model list and reported context size, a plain
+  answer with timing, tool calling, a JSON answer and, optionally, a long prompt. The API key is read from
+  the environment variable named in the profile (or from `--env-file`) and is never printed. Exit codes:
+  0 all checks ok, 1 a capability check failed, 3 server unreachable or chat not working.
 
-`sync`, `changes` and `report` accept `--json` or write machine-readable files. Staging URLs and
-credentials come from the target project's own `.env` and Playwright config; the tool never reads or
-prints them.
+`sync`, `changes`, `clean`, `prune`, `du` and `model-check` accept `--json` or write machine-readable files.
+Staging URLs and credentials come from the target project's own `.env` and Playwright config; the tool
+never reads or prints them.
 
 ## Development
 
 - Zero runtime dependencies so far (Node built-ins only). Code is erasable TypeScript run by Node's
   native type stripping: use `import type` and write the `.ts` extension in relative imports; no
   `enum`, `namespace` or constructor parameter properties.
-- Tests: `node --test "test/*.test.ts"` (48 tests; the git tests create temporary repositories and need
-  `git` on the PATH) and `python -m unittest discover -s test/python` (6 tests, standard library only).
-  The same commands exist as `yarn test` and `yarn test:py`.
+- Tests: `node --test "test/*.test.ts"` (70 tests; the git tests create temporary repositories and need
+  `git` on the PATH; the model tests start local fake servers) and
+  `python -m unittest discover -s test/python` (6 tests, standard library only). The same commands exist
+  as `yarn test` and `yarn test:py`.
 - One-time setup on a machine with internet or a package mirror:
   `yarn add -D typescript @types/node oxlint oxfmt`, then commit `yarn.lock`; this enables `yarn typecheck`,
-  `yarn lint` and `yarn fmt:check`.
+  `yarn lint` and `yarn fmt:check`. Types have never been checked so far.
 - One task = one commit; tick the matching box in `docs/ROADMAP.md`.
 
 ## Verification status
 
-The Node and Python tests, `sync`, `changes`, `run` and `pytest` (the latter two with stand-in `yarn` and
-`pytest` programs) were executed on Linux with Node 22. Not yet verified: the PowerShell scripts, anything
-Windows-specific, and real Playwright, pytest, Django and Allure runs. The checklist in
-[`docs/USAGE.md`](docs/USAGE.md) covers these on the target machine.
+The Node and Python tests and all commands except `run` and `pytest` against real tools were executed on
+Linux with Node 22 (`run` and `pytest` with stand-in `yarn` and `pytest` programs, `model-check` against
+fake servers). Not yet verified: the PowerShell scripts, anything Windows-specific, real Playwright, pytest,
+Django and Allure runs, and the real model server. The checklist in [`docs/USAGE.md`](docs/USAGE.md)
+covers these on the target machine.
 
 ## Branches
 

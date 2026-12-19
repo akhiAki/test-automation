@@ -1,4 +1,4 @@
-# QA Automation Platform - Roadmap (v3.3)
+# QA Automation Platform - Roadmap (v3.4)
 
 Self-hosted, offline-first, AI-assisted QA platform for frontend, backend and full-stack web
 applications. It runs and analyzes tests, produces readable reports, proposes new or updated tests
@@ -33,19 +33,19 @@ acceptance criterion is met. One task = one commit.
 
 ## Phases
 
-Legend: `[ ]` todo, `[x]` done. (sandbox) = executed on Linux with Node 22 and stand-in programs, not yet on
-machine B. (unverified) = written but never executed.
+Legend: `[ ]` todo, `[x]` done. (sandbox) = executed on Linux with Node 22 and stand-in programs or fake
+servers, not yet on machine B. (unverified) = written but never executed.
 
 ### Phase 0 - Decisions
 - [x] T1 Working branch `cloud-develop`
 - [x] T2 Roadmap
 - [x] T9 Architecture decisions (`docs/ARCHITECTURE.md`)
 - [ ] Answer the open questions below
-- [ ] Agree on the model contract with the AI server owner
+- [x] Model contract: OpenAI-compatible API with an API key; the model reports a 131072-token context window
 
 ### Phase 1 - Foundation
 - [x] T3 Repository skeleton
-- [x] T4 Model profile template
+- [x] T4 Model profile template (generic; real values stay in the git-ignored copy)
 - [x] T5 Sample E2E rules and golden example
 - [x] T6 `AGENTS.md`
 - [x] T7 Model qualification suite (files; first scored run in Phase 8)
@@ -55,13 +55,15 @@ machine B. (unverified) = written but never executed.
 - [x] T13a Project templates: `project.yaml` per kind, `.env.example`, `context/`, `agent/`, `docs/PROJECTS.md`
 - [x] T13b Backend starter `templates/backend-starter/` (unverified against a real Django project)
 - [x] T15 `qa sync` and `qa changes` with tests (sandbox, real git repositories)
-- [x] Verification pass: 48 Node tests and 6 Python tests pass in the sandbox; process-tree timeout bug fixed
-- [ ] Owner: run the verification checklist of `docs/USAGE.md` on machine B and report results
+- [x] Growth control: `qa du`, `qa clean` (venv, node_modules, git work trees), `qa prune` (old runs and update backups) with tests (sandbox)
+- [x] `qa model-check`: model list and context size, chat with timing, tool calling, JSON answer, optional long prompt; API key by variable name (sandbox, against fake servers)
+- [x] Verification pass: 70 Node tests and 6 Python tests pass in the sandbox; process-tree timeout bug and a model-check initialization bug fixed
+- [ ] Owner: run the verification checklist of `docs/USAGE.md` on machine B and report results, including `qa model-check`
 - [ ] T12 Config and paths loader, `.env` layering, `qa doctor`, `qa init` (adds the `yaml` dependency; needs `yarn add yaml` and `yarn.lock` from machine A)
 - [ ] T14 Command catalog `catalog/commands.yaml`, `qa commands`, `--print`, `--json` step contract, generated `docs/COMMANDS.md`
 - [ ] T16 Allure 3 integration (`qa allure`, history file, single-file report)
 - [ ] T17 GitLab helper (`glab` or API) with draft MR / issue templates
-- [ ] `qa du`, `qa clean`, `qa prune`, `qa archive` (growth control)
+- [ ] `qa archive` (move a finished project out of the working set)
 - [ ] Install dev tooling (`yarn add -D typescript @types/node oxlint oxfmt`) and commit `yarn.lock`; then run `yarn typecheck` once (types were never checked)
 
 **Done when:** machine B can install the tool from a release zip, `qa doctor` passes, and a project
@@ -97,7 +99,9 @@ can be added from a profile, synced, tested and reported.
 - [ ] Verify Allure and reporters resolve from the tool's own `node_modules` without touching projects
 
 ### Phase 8 - Model qualification (model-dependent)
-- [ ] Run the qualification suite, record go / no-go per model id
+- [x] Prerequisite: the model server is known (OpenAI-compatible, key required, 131072-token context) and `qa model-check` exists
+- [ ] Run `qa model-check` on machine B and record the capabilities in the model profile
+- [ ] Run the qualification suite (`knowledge/qualification/`) directly through the API, score it, record go / no-go per model id
 
 ### Phase 9 - AI analysis (model-dependent)
 - [ ] Failure analysis, project context packs, cached module summaries, Q&A about code
@@ -125,7 +129,7 @@ can be added from a profile, synced, tested and reported.
 5. Internal package registry details (Verdaccio mirrors for allure, allure-playwright, opencode-ai?).
 6. External-storage limits for the release zip (size, allowed types, scanning).
 7. Self-hosted GitLab version; can project access tokens be created?
-8. What changes in the AI infrastructure, and when does it finish?
+8. Is the model server stable now, or will it change again? (The model id and address are only in the git-ignored profile.)
 
 ## Decisions taken
 
@@ -134,6 +138,7 @@ can be added from a profile, synced, tested and reported.
 - Layout: repository root is the install root; runtime data is git-ignored; no `QA_HOME`.
 - Projects: `projects/<name>/repo` (develop, auto-pulled, not versioned) plus `work/` worktrees; profiles and context versioned in an internal GitLab repository.
 - Backend tests: pytest, pytest-django, pytest-xdist, pytest-cov, factory_boy, responses, requests (djangorestframework is the project's own); tests live inside each backend repository under `tests/`; QA packages are installed into the project's `.venv`, not its requirements; results are normalized by a plugin loaded through `PYTHONPATH`.
+- Model: a Qwen 4 class model (35B total, A3B active) behind an OpenAI-compatible gateway that requires an API key; the key lives only in `config/.env`; addresses and model ids live only in the git-ignored `config/model-profile.yaml`.
 - OpenCode: CLI, not the desktop app.
 - n8n: Docker, talking to the tool through the `qa serve` bridge (n8n npm installs are deprecated from n8n 3.0, support Node 20.19 to 24.x only, and the Execute Command node is off by default since n8n 2.0). Fallback: native n8n on Node 24.
 - Login (Keycloak) is handled by the owner; staging URLs come from each project's `.env`.
